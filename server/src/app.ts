@@ -1,14 +1,24 @@
-import express, { type Express } from 'express';
-import helmet from 'helmet';
+import express, { type Express, type RequestHandler } from 'express';
+import type { HelmetOptions } from 'helmet';
 import cors from 'cors';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
-import pinoHttp from 'pino-http';
+import { pinoHttp } from 'pino-http';
+import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
 import { env } from './config/env';
 import { logger } from './config/logger';
 import { apiRouter } from './routes/index';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+
+// helmet and pino-http ship CommonJS declarations, and helmet's package.json
+// `exports` map omits a "types" condition. A plain `import x from 'pkg'` therefore
+// type-resolves to a non-callable module namespace under some toolchains — notably
+// Vercel's build-time checker — while resolving to the factory under others
+// (helmetjs/helmet#414). Read the runtime export through require() and type it from
+// helmet's published options so the build does not depend on that resolution.
+const nodeRequire = createRequire(import.meta.url);
+const helmet = nodeRequire('helmet') as (options?: Readonly<HelmetOptions>) => RequestHandler;
 
 export function createApp(): Express {
   const app = express();
