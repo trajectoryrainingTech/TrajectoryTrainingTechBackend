@@ -1,0 +1,28 @@
+node_modules/
+dist/
+build/
+.next/
+out/
+coverage/
+
+.env
+.env.*
+!.env.example
+
+# Filled-in copies of the deploy env references stay local — only the
+# placeholder .txt files in deploy-env-notes/ are committed.
+deploy-env-notes/*.local
+
+*.log
+npm-debug.log*
+.pnpm-debug.log*
+
+.DS_Store
+Thumbs.db
+
+*.tsbuildinfo
+.vscode/
+.idea/
+.cache/
+tmp/
+uploads/

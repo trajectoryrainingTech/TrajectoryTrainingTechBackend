@@ -1,0 +1,90 @@
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { createApp } from '../src/app';
+
+/**
+ * Baseline security posture of the API, asserted over HTTP.
+ *
+ * These run with no MongoDB URI, which is deliberate: it proves the admin surface is
+ * closed before the database is even a factor, and that a missing database degrades
+ * to a clean 503 rather than a stack trace.
+ */
+
+const app = createApp();
+
+describe('API security posture', () => {
+  it('sets the hardening headers and hides the server banner', async () => {
+    const res = await request(app).get('/api/health');
+
+    expect(res.status).toBe(200);
+    expect(res.headers['x-powered-by']).toBeUndefined();
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['x-frame-options']).toBe('SAMEORIGIN');
+    expect(res.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(res.headers['cross-origin-resource-policy']).toBe('cross-origin');
+  });
+
+  it('reports health without a database attached and never leaks a connection string', async () => {
+    const res = await request(app).get('/api/health');
+
+    expect(res.body.ok).toBe(true);
+    expect(res.body.data.database.configured).toBe(false);
+    expect(res.body.data.database.readyState).toBe('disconnected');
+    expect(JSON.stringify(res.body)).not.toContain('mongodb://');
+  });
+
+  it('answers every SEO admin read with 401 when no session is present', async () => {
+    const paths = [
+      '/api/admin/seo/pages',
+      '/api/admin/seo/pages/home',
+      '/api/admin/seo/off-page',
+      '/api/admin/seo/backlinks',
+      '/api/admin/seo/citations',
+      '/api/admin/seo/indexation',
+    ];
+
+    for (const path of paths) {
+      const res = await request(app).get(path);
+      expect(res.status, path).toBe(401);
+      expect(res.body.error.code, path).toBe('UNAUTHORIZED');
+    }
+  });
+
+  it('rejects an unauthenticated write to the SEO admin API', async () => {
+    const res = await request(app).put('/api/admin/seo/pages/home').send({ revision: 0 });
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHORIZED');
+  });
+
+  it('returns a structured 404 envelope for an unknown API route', async () => {
+    const res = await request(app).get('/api/definitely-not-a-route');
+
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({
+      ok: false,
+      error: { code: 'NOT_FOUND', message: expect.any(String) },
+    });
+  });
+
+  it('serves the storefront from the shared blueprints before Atlas is attached', async () => {
+    const page = await request(app).get('/api/content/pages/home');
+    expect(page.status).toBe(200);
+    expect(page.body.data.slug).toBe('home');
+    expect(Array.isArray(page.body.data.sections)).toBe(true);
+
+    const programs = await request(app).get('/api/content/programs');
+    expect(programs.status).toBe(200);
+    expect(Array.isArray(programs.body.data)).toBe(true);
+  });
+
+  it('answers 503 rather than crashing when a write needs a database that is not attached', async () => {
+    const res = await request(app).post('/api/inquiries').send({
+      name: 'Test Principal',
+      phone: '03001234567',
+      message: 'We would like a lab plan for our school in Karachi.',
+    });
+
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('DATABASE_NOT_CONFIGURED');
+  });
+});
