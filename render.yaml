@@ -1,0 +1,43 @@
+# Render Blueprint for the Trajectory Training & Consultancy API.
+# Repo: TrajectoryTrainingTechBackend — the Express API lives in server/.
+# Render builds and runs the service on every commit to main (autoDeployTrigger: commit).
+#
+# Secret values are placeholders only: `sync: false` prompts for the value in the
+# Render Dashboard; `generateValue: true` generates a strong value on first deploy.
+# NEVER commit a real Atlas URI, password, or key in this file.
+services:
+  - type: web
+    name: trajectory-training-backend
+    runtime: node
+    rootDir: server
+    # Singapore is the Render region closest to the Atlas cluster (see
+    # deploy-env-notes/backend-host.env.txt, which pins bom1 for this reason).
+    region: singapore
+    # Always-on instance: Render's free plan spins down when idle, which would
+    # reintroduce the cold starts this long-running host exists to avoid.
+    plan: 0.5c-512mb
+    buildCommand: npm install && npm run build
+    startCommand: node dist/index.js
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: trajectory
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: COOKIE_DOMAIN
+        value: .trajectorytraining.org
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: REVALIDATE_URL
+        sync: false
+      - key: REVALIDATE_SECRET
+        sync: false
