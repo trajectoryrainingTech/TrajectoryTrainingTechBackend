@@ -3,22 +3,20 @@ import type { HelmetOptions } from 'helmet';
 import cors from 'cors';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
+import helmetModule from 'helmet';
 import { pinoHttp } from 'pino-http';
-import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
 import { env } from './config/env';
 import { logger } from './config/logger';
 import { apiRouter } from './routes/index';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 
-// helmet and pino-http ship CommonJS declarations, and helmet's package.json
-// `exports` map omits a "types" condition. A plain `import x from 'pkg'` therefore
-// type-resolves to a non-callable module namespace under some toolchains — notably
-// Vercel's build-time checker — while resolving to the factory under others
-// (helmetjs/helmet#414). Read the runtime export through require() and type it from
-// helmet's published options so the build does not depend on that resolution.
-const nodeRequire = createRequire(import.meta.url);
-const helmet = nodeRequire('helmet') as (options?: Readonly<HelmetOptions>) => RequestHandler;
+// helmet's package.json `exports` map omits a "types" condition (helmetjs/helmet#414), so
+// the default import type-resolves to a non-callable module namespace under Vercel's
+// checker. Import it statically — so Vercel's file tracer bundles the dependency instead of
+// a dynamic require() it cannot see — and assert the runtime shape Node's ESM loader gives
+// the package's CommonJS export.
+const helmet = helmetModule as unknown as (options?: Readonly<HelmetOptions>) => RequestHandler;
 
 export function createApp(): Express {
   const app = express();

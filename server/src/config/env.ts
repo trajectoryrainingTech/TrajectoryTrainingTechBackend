@@ -71,9 +71,10 @@ if (!parsed.success) {
   const details = parsed.error.issues
     .map((issue) => `  - ${issue.path.join('.') || '(root)'}: ${issue.message}`)
     .join('\n');
-  // Print and exit: a misconfigured secret is not something to recover from at runtime.
-  console.error(`Invalid environment configuration:\n${details}`);
-  process.exit(1);
+  // Throw instead of exiting the process: the long-running entry still fails fast on boot,
+  // while the serverless entry catches this and answers with JSON rather than dying
+  // mid-invocation (which Vercel surfaces as an opaque FUNCTION_INVOCATION_FAILED).
+  throw new Error(`Invalid environment configuration:\n${details}`);
 }
 
 const raw = parsed.data;
