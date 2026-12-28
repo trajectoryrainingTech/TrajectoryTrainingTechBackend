@@ -35,9 +35,13 @@ function deepTrim<T>(value: T): T {
 
 /**
  * A section as it arrives in a draft write: everything a SectionBlock carries, but the
- * client may omit `id` for a block it just added. `normalizeSections` fills it in.
+ * client may omit `id` for a block it just added, or `data` for an empty block.
+ * `normalizeSections` fills both in before the value becomes a SectionBlock.
  */
-export type DraftSection = Omit<SectionBlock, 'id'> & { id?: string };
+export type DraftSection = Omit<SectionBlock, 'id' | 'data'> & {
+  id?: string;
+  data?: SectionBlock['data'];
+};
 
 /**
  * Reassign `order` from array position (the array *is* the order the client dragged into),
@@ -59,6 +63,7 @@ export function normalizeSections(input: DraftSection[]): SectionBlock[] {
       id,
       order: index,
       visible: trimmed.visible !== false,
+      data: trimmed.data ?? {},
     };
   });
 }
