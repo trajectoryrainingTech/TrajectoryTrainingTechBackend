@@ -34,11 +34,18 @@ function deepTrim<T>(value: T): T {
 }
 
 /**
- * Reassign `order` from array position (the array *is* the order the client dragged into),
- * repair duplicate ids, and normalise booleans so a malformed payload cannot produce a
- * page that renders sections twice or in a random sequence.
+ * A section as it arrives in a draft write: everything a SectionBlock carries, but the
+ * client may omit `id` for a block it just added. `normalizeSections` fills it in.
  */
-export function normalizeSections(input: SectionBlock[]): SectionBlock[] {
+export type DraftSection = Omit<SectionBlock, 'id'> & { id?: string };
+
+/**
+ * Reassign `order` from array position (the array *is* the order the client dragged into),
+ * assign a stable id to any section that arrived without one, repair duplicate ids, and
+ * normalise booleans so a malformed payload cannot produce a page that renders sections
+ * twice or in a random sequence.
+ */
+export function normalizeSections(input: DraftSection[]): SectionBlock[] {
   const seen = new Set<string>();
   return input.map((section, index) => {
     const base = (section.id ?? '').trim() || `${section.type}-${index}`;
@@ -118,7 +125,7 @@ export interface DraftPatch {
   revision?: number;
   title?: string;
   status?: PublishStatus;
-  sections?: SectionBlock[];
+  sections?: DraftSection[];
   seo?: Partial<PageSeo>;
 }
 
