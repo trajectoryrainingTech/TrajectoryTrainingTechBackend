@@ -41,12 +41,8 @@ const envSchema = z.object({
     .string()
     .default('image/jpeg,image/png,image/webp,image/avif,image/gif'),
 
-  STORAGE_DRIVER: z.enum(['gridfs', 's3', 'cloudinary']).default('gridfs'),
-  S3_ENDPOINT: z.string().default(''),
-  S3_REGION: z.string().default(''),
-  S3_BUCKET: z.string().default(''),
-  S3_ACCESS_KEY_ID: z.string().default(''),
-  S3_SECRET_ACCESS_KEY: z.string().default(''),
+  // Media lives in MongoDB GridFS only — no S3, Cloudinary or other third-party storage.
+  STORAGE_DRIVER: z.enum(['gridfs']).default('gridfs'),
 
   ADMIN_SEED_EMAIL: z.string().email().default('admin@trajectorytraining.org'),
   ADMIN_SEED_PASSWORD: z.string().min(8).default('change-me-strong-password'),
@@ -57,9 +53,9 @@ const envSchema = z.object({
   PUBLIC_SITE_URL: z.string().default('https://trajectorytraining.org'),
 
   /**
-   * Optional Next.js on-demand revalidation hook. When both are set the server pings
-   * the client's /api/revalidate route after a publish so public pages refresh
-   * immediately instead of waiting for the next revalidate window.
+   * Optional on-demand refresh hook. When both are set the server pings the site's
+   * revalidate endpoint after a publish so cached public content refreshes immediately
+   * instead of waiting for its next refresh window.
    */
   REVALIDATE_URL: z.string().default(''),
   REVALIDATE_SECRET: z.string().default(''),
@@ -71,9 +67,7 @@ if (!parsed.success) {
   const details = parsed.error.issues
     .map((issue) => `  - ${issue.path.join('.') || '(root)'}: ${issue.message}`)
     .join('\n');
-  // Throw instead of exiting the process: the long-running entry still fails fast on boot,
-  // while the serverless entry catches this and answers with JSON rather than dying
-  // mid-invocation (which Vercel surfaces as an opaque FUNCTION_INVOCATION_FAILED).
+  // Throw instead of exiting the process: the long-running entry still fails fast on boot.
   throw new Error(`Invalid environment configuration:\n${details}`);
 }
 

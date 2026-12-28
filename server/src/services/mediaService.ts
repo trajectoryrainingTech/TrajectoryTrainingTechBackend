@@ -34,9 +34,9 @@ export interface MediaVariantStream {
 export type MediaVariant = 'auto' | 'original' | 'webp';
 
 /**
- * Storage is behind an interface so an S3 or Cloudinary adapter can be added
- * without touching the routes. Only the GridFS driver ships in this build; see
- * DEPLOYMENT.md before switching STORAGE_DRIVER.
+ * Storage is behind an interface with a single in-process implementation: MongoDB
+ * GridFS. Uploaded bytes never leave the database — there is no S3, Cloudinary or
+ * other third-party storage dependency in this build.
  */
 export interface StorageAdapter {
   readonly driver: string;
@@ -208,7 +208,7 @@ export function getStorage(): StorageAdapter {
   const adapter = adapters[env.STORAGE_DRIVER];
   if (!adapter) {
     throw AppError.serviceUnavailable(
-      `STORAGE_DRIVER="${env.STORAGE_DRIVER}" is not enabled in this build. Only "gridfs" is available; see DEPLOYMENT.md.`,
+      `STORAGE_DRIVER="${env.STORAGE_DRIVER}" is not enabled in this build. Only "gridfs" is available.`,
     );
   }
   return adapter;

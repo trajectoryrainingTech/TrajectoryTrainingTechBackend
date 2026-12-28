@@ -3,8 +3,6 @@ import { defineConfig } from 'tsup';
 export default defineConfig({
   entry: [
     'src/index.ts',
-    // Serverless handler used by the Vercel function in api/index.js.
-    'src/serverless.ts',
     'src/scripts/seed.ts',
     'src/scripts/create-admin.ts',
     'src/scripts/sync-indexes.ts',

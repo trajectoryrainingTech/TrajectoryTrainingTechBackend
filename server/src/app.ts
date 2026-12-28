@@ -12,10 +12,8 @@ import { apiRouter } from './routes/index';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 
 // helmet's package.json `exports` map omits a "types" condition (helmetjs/helmet#414), so
-// the default import type-resolves to a non-callable module namespace under Vercel's
-// checker. Import it statically — so Vercel's file tracer bundles the dependency instead of
-// a dynamic require() it cannot see — and assert the runtime shape Node's ESM loader gives
-// the package's CommonJS export.
+// the default import type-resolves to a non-callable module namespace. Import it statically
+// and assert the runtime shape Node's ESM loader gives the package's CommonJS export.
 const helmet = helmetModule as unknown as (options?: Readonly<HelmetOptions>) => RequestHandler;
 
 export function createApp(): Express {
@@ -30,7 +28,7 @@ export function createApp(): Express {
 
   app.use(
     helmet({
-      // Media is served from this origin and consumed by the Next.js app on another.
+      // Media is served from this origin and consumed by the site on another.
       crossOriginResourcePolicy: { policy: 'cross-origin' },
       // The API returns JSON and image bytes only; no page needs a CSP here.
       contentSecurityPolicy: false,
