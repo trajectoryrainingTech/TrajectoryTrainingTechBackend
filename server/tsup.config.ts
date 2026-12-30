@@ -3,6 +3,7 @@ import { defineConfig } from 'tsup';
 export default defineConfig({
   entry: [
     'src/index.ts',
+    'src/serverless.ts',
     'src/scripts/seed.ts',
     'src/scripts/create-admin.ts',
     'src/scripts/sync-indexes.ts',

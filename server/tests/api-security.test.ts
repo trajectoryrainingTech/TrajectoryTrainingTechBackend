@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
-import serverlessHandler from '../api/index';
+import serverlessHandler from '../src/serverless';
 
 /**
  * Baseline security posture of the API, asserted over HTTP.
