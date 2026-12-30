@@ -2,6 +2,19 @@ import 'dotenv/config';
 import { z } from 'zod';
 
 /**
+ * Origins that may always call the API with credentials, regardless of the
+ * CORS_ORIGINS value the host injects. These are the deployed site origins, so a
+ * missing or partial CORS_ORIGINS in the host UI can never lock the site out.
+ */
+const BUILT_IN_CORS_ORIGINS = [
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'https://trajectorytraining.org',
+  'https://www.trajectorytraining.org',
+  'https://trajectory-training-tech-wyqz.vercel.app',
+] as const;
+
+/**
  * Environment contract. The server refuses to start with a broken configuration
  * rather than failing later inside a request handler.
  *
@@ -27,7 +40,7 @@ const envSchema = z.object({
     .default('false')
     .transform((value) => value === 'true'),
 
-  CORS_ORIGINS: z.string().default('http://localhost:3000'),
+  CORS_ORIGINS: z.string().default(''),
 
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(180),
@@ -79,12 +92,22 @@ const databaseConfigured =
 
 export const env = {
   ...raw,
+  // The session cookie must be shared with the site in production. Default to the
+  // apex domain (leading dot) so a host that omits COOKIE_DOMAIN still scopes the
+  // cookie to .trajectorytraining.org instead of the API host only.
+  COOKIE_DOMAIN:
+    raw.COOKIE_DOMAIN || (raw.NODE_ENV === 'production' ? '.trajectorytraining.org' : ''),
   isProduction: raw.NODE_ENV === 'production',
   isTest: raw.NODE_ENV === 'test',
   databaseConfigured,
-  corsOrigins: raw.CORS_ORIGINS.split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean),
+  corsOrigins: Array.from(
+    new Set<string>([
+      ...BUILT_IN_CORS_ORIGINS,
+      ...raw.CORS_ORIGINS.split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    ]),
+  ),
   allowedImageMime: raw.ALLOWED_IMAGE_MIME.split(',')
     .map((value) => value.trim())
     .filter(Boolean),

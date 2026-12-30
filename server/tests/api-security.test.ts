@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
+import serverlessHandler from '../api/index';
 
 /**
  * Baseline security posture of the API, asserted over HTTP.
@@ -86,5 +87,28 @@ describe('API security posture', () => {
 
     expect(res.status).toBe(503);
     expect(res.body.error.code).toBe('DATABASE_NOT_CONFIGURED');
+  });
+
+  it('allows the deployed site origins with credentials', async () => {
+    const origins = [
+      'https://trajectorytraining.org',
+      'https://www.trajectorytraining.org',
+      'https://trajectory-training-tech-wyqz.vercel.app',
+    ];
+
+    for (const origin of origins) {
+      const res = await request(app).get('/api/health').set('Origin', origin);
+      expect(res.status, origin).toBe(200);
+      expect(res.headers['access-control-allow-origin'], origin).toBe(origin);
+      expect(res.headers['access-control-allow-credentials'], origin).toBe('true');
+    }
+  });
+
+  it('exposes the same app as the Vercel serverless handler', async () => {
+    expect(typeof serverlessHandler).toBe('function');
+
+    const res = await request(serverlessHandler).get('/api/health');
+    expect(res.status).toBe(200);
+    expect(res.body.ok).toBe(true);
   });
 });

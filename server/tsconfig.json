@@ -24,6 +24,6 @@
       "@trajectory/shared": ["./src/shared/index"]
     }
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "tsup.config.ts", "vitest.config.ts"],
+  "include": ["src/**/*.ts", "tests/**/*.ts", "api/**/*.ts", "tsup.config.ts", "vitest.config.ts"],
   "exclude": ["node_modules", "dist", ".next"]
 }
