@@ -124,4 +124,35 @@ describe('API security posture', () => {
     expect(res.body.ok).toBe(true);
     expect(res.body.data.paths).toEqual(['/', '/programs']);
   });
+
+  it('echoes the exact allow-listed Origin on preflight, never a wildcard', async () => {
+    const origin = 'https://www.trajectorytraining.org';
+    const res = await request(app)
+      .options('/api/health')
+      .set('Origin', origin)
+      .set('Access-Control-Request-Method', 'GET')
+      .set('Access-Control-Request-Headers', 'content-type');
+
+    expect(res.status).toBe(204);
+    expect(res.headers['access-control-allow-origin']).toBe(origin);
+    expect(res.headers['access-control-allow-origin']).not.toBe('*');
+    expect(res.headers['access-control-allow-credentials']).toBe('true');
+    expect(res.headers['vary']).toContain('Origin');
+  });
+
+  it('keeps CORS headers on an error response so the browser can read it', async () => {
+    const origin = 'https://trajectorytraining.org';
+    const res = await request(app).get('/api/definitely-not-a-route').set('Origin', origin);
+
+    expect(res.status).toBe(404);
+    expect(res.headers['access-control-allow-origin']).toBe(origin);
+    expect(res.headers['access-control-allow-credentials']).toBe('true');
+  });
+
+  it('serves a disallowed Origin without CORS headers instead of a masked 500', async () => {
+    const res = await request(app).get('/api/health').set('Origin', 'https://evil.example');
+
+    expect(res.status).toBe(200);
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
 });

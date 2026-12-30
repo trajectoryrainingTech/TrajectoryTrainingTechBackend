@@ -2,7 +2,26 @@ import type { NextFunction, Request, Response } from 'express';
 import { ZodError, type ZodTypeAny, type z } from 'zod';
 import { AppError } from '../utils/errors';
 import { logger } from '../config/logger';
+import { isAllowedOrigin } from '../config/env';
 import { DatabaseNotConfiguredError } from '../db/connect';
+
+/**
+ * Make sure an error response is still readable by the browser for an allow-listed
+ * Origin. The CORS middleware normally sets these before the handler runs; this covers
+ * the paths that bypass it (a throw before CORS ran, or a route answered by an error).
+ * The exact Origin is echoed — never `*` — and `credentials` stays true. A duplicate
+ * header is avoided because browsers reject two Access-Control-Allow-Origin values.
+ */
+function attachCorsHeaders(req: Request, res: Response): void {
+  const origin = req.headers.origin;
+  if (!isAllowedOrigin(origin)) return;
+  if (res.getHeader('Access-Control-Allow-Origin')) return;
+
+  res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  const vary = res.getHeader('Vary');
+  if (!vary) res.setHeader('Vary', 'Origin');
+}
 
 /** Validate a request part and replace it with the parsed value. */
 export function validateBody<T extends ZodTypeAny>(schema: T) {
@@ -38,7 +57,8 @@ export function parseOrThrow<T extends ZodTypeAny>(
 }
 
 /** 404 for unmatched API routes. */
-export function notFoundHandler(_req: Request, res: Response): void {
+export function notFoundHandler(req: Request, res: Response): void {
+  attachCorsHeaders(req, res);
   res.status(404).json({
     ok: false,
     error: { code: 'NOT_FOUND', message: 'That API route does not exist' },
@@ -51,10 +71,13 @@ export function notFoundHandler(_req: Request, res: Response): void {
  */
 export function errorHandler(
   error: unknown,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction,
 ): void {
+  // Attach the allow-listed Origin first so a thrown error still reaches the browser.
+  attachCorsHeaders(req, res);
+
   if (error instanceof DatabaseNotConfiguredError) {
     res.status(503).json({
       ok: false,

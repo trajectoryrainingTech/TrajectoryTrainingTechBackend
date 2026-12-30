@@ -115,6 +115,15 @@ export const env = {
 
 export type Env = typeof env;
 
+/**
+ * Exact-match CORS check shared by the CORS middleware and the error handlers, so both
+ * agree on which Origin may read a response. Never a wildcard: the allow-list is the
+ * built-in deployed origins plus anything the host adds via CORS_ORIGINS.
+ */
+export function isAllowedOrigin(origin: string | undefined): origin is string {
+  return typeof origin === 'string' && origin.length > 0 && env.corsOrigins.includes(origin);
+}
+
 /** Guard used by write routes so a missing database produces a clear 503, not a stack trace. */
 export function assertDatabaseConfigured(): void {
   if (!databaseConfigured) {

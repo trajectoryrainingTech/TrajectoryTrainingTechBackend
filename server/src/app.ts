@@ -6,7 +6,7 @@ import cookieParser from 'cookie-parser';
 import helmetModule from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { randomUUID } from 'node:crypto';
-import { env } from './config/env';
+import { env, isAllowedOrigin } from './config/env';
 import { logger } from './config/logger';
 import { apiRouter } from './routes/index';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
@@ -40,11 +40,13 @@ export function createApp(): Express {
     cors({
       origin(origin, callback) {
         // Same-origin tools and server-to-server calls arrive without an Origin header.
-        if (!origin || env.corsOrigins.includes(origin)) {
+        // A disallowed Origin resolves to `false` (no CORS headers, request still served)
+        // rather than an Error, so it can never surface as a masked 500 in the browser.
+        if (!origin) {
           callback(null, true);
           return;
         }
-        callback(new Error(`Origin ${origin} is not allowed`));
+        callback(null, isAllowedOrigin(origin));
       },
       credentials: true,
       methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
