@@ -59,6 +59,12 @@ export function createApp(): Express {
   app.use(express.json({ limit: '512kb' }));
   app.use(express.urlencoded({ extended: false, limit: '512kb' }));
 
+  // Browsers request /favicon.ico unprompted. Answer 204 so it never reaches the JSON
+  // 404 handler and never becomes a 500 when the database is unreachable.
+  app.get('/favicon.ico', (_req, res) => {
+    res.status(204).end();
+  });
+
   app.use(env.API_PREFIX, apiRouter);
 
   app.use(notFoundHandler);

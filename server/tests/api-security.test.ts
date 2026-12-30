@@ -111,4 +111,17 @@ describe('API security posture', () => {
     expect(res.status).toBe(200);
     expect(res.body.ok).toBe(true);
   });
+
+  it('answers /favicon.ico with an empty 204 instead of a 404 or 500', async () => {
+    const res = await request(app).get('/favicon.ico');
+    expect(res.status).toBe(204);
+    expect(res.text).toBe('');
+  });
+
+  it('accepts an on-demand revalidation ping as a safe 202', async () => {
+    const res = await request(app).post('/api/revalidate').send({ paths: ['/', '/programs'] });
+    expect(res.status).toBe(202);
+    expect(res.body.ok).toBe(true);
+    expect(res.body.data.paths).toEqual(['/', '/programs']);
+  });
 });

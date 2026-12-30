@@ -8,6 +8,7 @@ import { adminSeoRouter } from './adminSeo';
 import { socialRouter } from './social';
 import { contentRouter } from './content';
 import { inquiriesRouter } from './inquiries';
+import { revalidateRouter } from './revalidate';
 
 /**
  * API surface. Routers are mounted under API_PREFIX by app.ts.
@@ -20,6 +21,7 @@ apiRouter.use('/auth', authRouter);
 apiRouter.use('/content', contentRouter);
 apiRouter.use('/social', socialRouter);
 apiRouter.use('/inquiries', inquiriesRouter);
+apiRouter.use('/revalidate', revalidateRouter);
 apiRouter.use('/admin/social', adminSocialRouter);
 apiRouter.use('/admin/seo', adminSeoRouter);
 apiRouter.use('/admin', adminContentRouter);
